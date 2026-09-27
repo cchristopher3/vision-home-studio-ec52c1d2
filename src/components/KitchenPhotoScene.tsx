@@ -7,19 +7,29 @@
 // codes, dependencies, and totals continue to come from the exact catalog —
 // the preview only approximates the visual outcome.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import sceneA from "@/assets/kitchen-scene-A.jpg";
 import sceneB from "@/assets/kitchen-scene-B.jpg";
 import sceneC from "@/assets/kitchen-scene-C.jpg";
 
-type SceneKey = "A" | "B" | "C";
+export type SceneKey = "A" | "B" | "C";
 
 const SCENES: Record<SceneKey, { src: string; label: string }> = {
   A: { src: sceneA, label: "Light cabinets · white quartz" },
   B: { src: sceneB, label: "Navy cabinets · dramatic marble" },
   C: { src: sceneC, label: "Natural wood · warm stone" },
 };
+
+export const SCENE_KEYS: SceneKey[] = ["A", "B", "C"];
+
+/** A choice always advances to a different complete photograph; the product ID
+ * determines the preferred destination, while the previous photograph breaks ties. */
+export function sceneForChoice(category: string, productId: string, previous: SceneKey): SceneKey {
+  const hash = [...`${category}:${productId}`].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const preferred = hash % SCENE_KEYS.length;
+  return SCENE_KEYS[preferred === SCENE_KEYS.indexOf(previous) ? (preferred + 1) % SCENE_KEYS.length : preferred];
+}
 
 type Family = "light" | "dark" | "warm";
 
@@ -53,6 +63,7 @@ interface Props {
   before?: boolean;
   debug?: boolean;
   debugVisible?: Partial<Record<string, boolean>>;
+  sceneOverride?: SceneKey;
 }
 
 /** Kept as a stable export so legacy imports resolve; no consumer uses it. */
@@ -80,9 +91,9 @@ export function pickScene(selections: Record<string, string>): {
   return { scene: "A", exact: true };
 }
 
-export function KitchenPhotoScene({ selections, before }: Props) {
+export function KitchenPhotoScene({ selections, before, sceneOverride }: Props) {
   const { scene, exact } = pickScene(selections);
-  const target: SceneKey = before ? "A" : scene;
+  const target: SceneKey = before ? "A" : sceneOverride ?? scene;
 
   // Manage a two-layer crossfade so the outgoing image stays mounted for
   // 200ms while the new image fades in on top of it. `previous` renders
@@ -90,30 +101,35 @@ export function KitchenPhotoScene({ selections, before }: Props) {
   // producing a real crossfade in both directions (including toggling
   // Before ↔ Selections when they resolve to different scenes).
   const [current, setCurrent] = useState<SceneKey>(target);
+  const currentRef = useRef(target);
   const [previous, setPrevious] = useState<SceneKey | null>(null);
   const [fadedIn, setFadedIn] = useState(true);
 
   useEffect(() => {
-    if (target === current) return;
-    setPrevious(current);
+    if (target === currentRef.current) return;
+    setPrevious(currentRef.current);
+    currentRef.current = target;
     setCurrent(target);
     setFadedIn(false);
     // Kick the opacity transition on the next frame so the browser records
     // the initial 0 opacity before animating to 1.
-    const raf = requestAnimationFrame(() => setFadedIn(true));
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setFadedIn(true)));
     const t = setTimeout(() => setPrevious(null), 260);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(t);
     };
-  }, [target, current]);
+  }, [target]);
+
+  useEffect(() => {
+    Object.values(SCENES).forEach(({ src }) => { const image = new Image(); image.src = src; });
+  }, []);
 
   const [failed, setFailed] = useState(false);
 
   return (
     <div
-      className="relative w-full"
-      style={{ aspectRatio: "1600 / 912", isolation: "isolate" }}
+      className="relative mx-auto w-full max-w-[540px] aspect-[540/361] isolate"
       data-scene={current}
       data-before={before ? "true" : "false"}
     >
@@ -124,6 +140,8 @@ export function KitchenPhotoScene({ selections, before }: Props) {
           alt=""
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover"
+          width={540}
+          height={361}
         />
       )}
       <img
@@ -131,6 +149,8 @@ export function KitchenPhotoScene({ selections, before }: Props) {
         src={SCENES[current].src}
         alt={`Curated kitchen preview — ${SCENES[current].label}`}
         className="absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ease-out"
+        width={540}
+        height={361}
         style={{ opacity: failed ? 0 : fadedIn ? 1 : 0 }}
         onError={() => setFailed(true)}
       />
@@ -141,7 +161,7 @@ export function KitchenPhotoScene({ selections, before }: Props) {
         </div>
       )}
 
-      {!failed && !before && !exact && (
+      {!failed && !before && (!exact || sceneOverride) && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-start gap-1">
           <span className="rounded-full bg-background/90 px-3 py-1 text-[10px] text-muted-foreground backdrop-blur">
             Closest available visual — selections and pricing remain exact.
