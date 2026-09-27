@@ -12,6 +12,7 @@ import { Eye } from "lucide-react";
 import sceneA from "@/assets/kitchen-scene-A.jpg";
 import sceneB from "@/assets/kitchen-scene-B.jpg";
 import sceneC from "@/assets/kitchen-scene-C.jpg";
+import { defaultSelections } from "@/lib/catalog";
 
 export type SceneKey = "A" | "B" | "C";
 
@@ -77,18 +78,22 @@ export function pickScene(selections: Record<string, string>): {
   const perim = perimeterCounterFamily(selections.countertops);
   const island = islandCounterFamily(selections.islandCounter);
 
-  // Dark/navy/charcoal cabinets or dramatic dark perimeter marble → B.
+  // Establish the closest family for the principal surfaces, then account for
+  // all other visible choices. The photographed scene is still illustrative.
+  let base: SceneKey = "A";
   if (cab === "dark" || perim === "dark") {
-    const exact = cab === "dark" && perim !== "warm" && island !== "warm";
-    return { scene: "B", exact };
+    base = "B";
+  } else if (cab === "warm" || perim === "warm" || island === "dark" || island === "warm") {
+    base = "C";
   }
-  // Natural/warm wood cabinets, warm granite, or a contrasting dark island → C.
-  if (cab === "warm" || perim === "warm" || island === "dark" || island === "warm") {
-    const exact = cab === "warm" && perim === "warm";
-    return { scene: "C", exact };
-  }
-  // Default: light everywhere → A (exact match).
-  return { scene: "A", exact: true };
+  const defaults = defaultSelections("kitchen");
+  const secondary = ["backsplash", "cooktopBacksplash", "flooring", "sink", "faucet", "soapDispenser", "islandFinish", "islandTrim", "islandWaterfall", "extendedIslandCountertop", "perimeterFinish"];
+  const offset = secondary.reduce((sum, category) => {
+    const id = selections[category];
+    return sum + (id && id !== defaults[category]
+      ? [...`${category}:${id}`].reduce((n, char) => n + char.charCodeAt(0), 0) : 0);
+  }, 0);
+  return { scene: SCENE_KEYS[(SCENE_KEYS.indexOf(base) + offset) % SCENE_KEYS.length], exact: false };
 }
 
 export function KitchenPhotoScene({ selections, before, sceneOverride }: Props) {
