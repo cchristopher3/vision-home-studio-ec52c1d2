@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { BATHROOM_CATEGORIES, KITCHEN_CATEGORIES, defaultSelections, type KitchenLayout, type Room } from "./catalog";
+import { APPLIANCE_CATEGORIES, BATHROOM_CATEGORIES, KITCHEN_CATEGORIES, defaultSelections, type KitchenLayout, type Room } from "./catalog";
 import { DEFAULT_ISLAND_FINISH_ID, DEFAULT_PERIMETER_FINISH_ID } from "./stoneTextures";
 
 
@@ -87,7 +87,7 @@ export const useStudio = create<StudioState>()(
           builderId: s.builderId,
           communityId: s.communityId,
           floorPlanId: s.floorPlanId,
-          selections: { ...s.selections },
+          selections: Object.fromEntries(Object.entries(s.selections).filter(([category]) => !APPLIANCE_CATEGORIES.has(category))),
           createdAt: Date.now(),
         };
         set({ savedDesigns: [design, ...s.savedDesigns] });
@@ -118,6 +118,10 @@ export const useStudio = create<StudioState>()(
         const kDefaults = defaultSelections("kitchen", state.kitchenLayout);
         const bDefaults = defaultSelections("bathroom");
         state.selections = { ...kDefaults, ...bDefaults, ...cleaned };
+        state.savedDesigns = (state.savedDesigns ?? []).map((design) => ({
+          ...design,
+          selections: Object.fromEntries(Object.entries(design.selections ?? {}).filter(([category]) => !APPLIANCE_CATEGORIES.has(category))),
+        }));
         if (!state.perimeterVisualFinishId) state.perimeterVisualFinishId = DEFAULT_PERIMETER_FINISH_ID;
         if (!state.islandVisualFinishId) state.islandVisualFinishId = DEFAULT_ISLAND_FINISH_ID;
 
