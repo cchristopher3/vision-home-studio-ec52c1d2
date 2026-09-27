@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   BATHROOM_CATEGORIES,
@@ -172,8 +172,7 @@ function StudioPage() {
 
   const handleVisualFinish = (which: "perimeter" | "island", id: string) => {
     useStudio.getState().setVisualFinish(which, id);
-    const { STONE_TEXTURES: textures } = { STONE_TEXTURES };
-    const finish = textures.find((item) => item.id === id);
+    const finish = STONE_TEXTURES.find((item) => item.id === id);
     setRecentCategory(null);
     setRecentLabel(`${which === "perimeter" ? "Perimeter countertop" : "Island countertop"} · ${finish?.name ?? id}`);
     advanceScene(which === "perimeter" ? "countertops" : "islandCounter", id);
@@ -560,12 +559,14 @@ function GroupAccordionItem({
   selections,
   layoutForTotal,
   onSelect,
+  onVisualFinish,
 }: {
   group: MacroGroup;
   categories: CategoryDef[];
   selections: Record<string, string>;
   layoutForTotal: "standard" | "alt1";
   onSelect: (categoryId: string, productId: string) => void;
+  onVisualFinish: (which: "perimeter" | "island", id: string) => void;
 }) {
   const cats = group.categoryIds
     .map((id) => categories.find((c) => c.id === id))
@@ -613,6 +614,7 @@ function GroupAccordionItem({
           selections={selections}
           layoutForTotal={layoutForTotal}
           onSelect={onSelect}
+          onVisualFinish={onVisualFinish}
         />
       </AccordionContent>
     </AccordionItem>
@@ -627,6 +629,7 @@ function GroupPicker({
   selections,
   layoutForTotal,
   onSelect,
+  onVisualFinish,
   compact,
 }: {
   group: MacroGroup;
@@ -634,6 +637,7 @@ function GroupPicker({
   selections: Record<string, string>;
   layoutForTotal: "standard" | "alt1";
   onSelect: (categoryId: string, productId: string) => void;
+  onVisualFinish: (which: "perimeter" | "island", id: string) => void;
   compact?: boolean;
 }) {
   const cats = group.categoryIds
@@ -655,9 +659,24 @@ function GroupPicker({
     : productsFor("bathroom", cat.id, layoutForTotal);
 
   const selectedId = selections[cat.id];
+  const cabinetHeight = selectedId?.match(/-(30|36|42)$/)?.[1] ?? "30";
+  const cabinetStyles = cat.id === "cabinets" ? products.filter((p) => p.id.endsWith(`-${cabinetHeight}`)) : products;
 
   return (
     <div className="space-y-3">
+      {cat.id === "cabinets" && (
+        <div>
+          <div className="mb-1 text-xs font-medium">Cabinet Height/Configuration</div>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Cabinet Height/Configuration">
+            {["30", "36", "42"].map((height) => {
+              const currentStyle = selectedId?.replace(/-(30|36|42)$/, "") ?? "cab-seacrest";
+              const target = `${currentStyle}-${height}`;
+              return <Button key={height} type="button" size="sm" variant={cabinetHeight === height ? "default" : "outline"} aria-pressed={cabinetHeight === height} onClick={() => onSelect("cabinets", target)}>{height === "42" ? '42" straight' : `${height}" staggered`}</Button>;
+            })}
+          </div>
+          <div className="mt-3 text-xs font-medium">Cabinet Style/Finish</div>
+        </div>
+      )}
       {cats.length > 1 && (
         <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-secondary/40 p-0.5">
           {cats.map((c) => (
@@ -682,7 +701,7 @@ function GroupPicker({
           compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"
         }`}
       >
-        {products.map((p) => {
+         {cabinetStyles.map((p) => {
           const compat = isProductCompatible(p, selections);
           return (
             <ProductSwatch
@@ -701,6 +720,7 @@ function GroupPicker({
         <VisualFinishPicker
           which={activeCat === "islandCounter" ? "island" : "perimeter"}
           compact={compact}
+          onSelect={onVisualFinish}
         />
       )}
     </div>
@@ -712,13 +732,14 @@ function GroupPicker({
 function VisualFinishPicker({
   which,
   compact,
+  onSelect,
 }: {
   which: "perimeter" | "island";
   compact?: boolean;
+  onSelect: (which: "perimeter" | "island", id: string) => void;
 }) {
   const perimeter = useStudio((s) => s.perimeterVisualFinishId);
   const island = useStudio((s) => s.islandVisualFinishId);
-  const setVisualFinish = useStudio((s) => s.setVisualFinish);
   const currentId = which === "perimeter" ? perimeter : island;
   const [family, setFamily] = useState<string>("all");
   const [showAll, setShowAll] = useState(false);
@@ -761,7 +782,7 @@ function VisualFinishPicker({
           return (
             <button
               key={s.id}
-              onClick={() => setVisualFinish(which, s.id)}
+               onClick={() => onSelect(which, s.id)}
               className={`group relative overflow-hidden rounded-lg border text-left transition ${
                 selected ? "border-foreground ring-2 ring-foreground/20" : "border-border hover:border-foreground/40"
               }`}
