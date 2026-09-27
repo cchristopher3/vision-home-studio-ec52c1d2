@@ -11,7 +11,7 @@ import {
   type Product,
   type Room,
 } from "@/lib/catalog";
-import { KitchenPhotoScene } from "@/components/KitchenPhotoScene";
+import { KitchenPhotoScene, type SceneKey } from "@/components/KitchenPhotoScene";
 import { useStudio } from "@/lib/store";
 
 export function roomImage(room: Room, selections: Record<string, string>) {
@@ -25,11 +25,13 @@ function KitchenPreview({
   className,
   hideChips,
   changeLabel,
+  sceneOverride,
 }: {
   selections: Record<string, string>;
   className: string;
   hideChips?: boolean;
   changeLabel?: string;
+  sceneOverride?: SceneKey;
 }) {
   const [showBase, setShowBase] = useState(false);
   const perimeterVisualFinishId = useStudio((s) => s.perimeterVisualFinishId);
@@ -49,10 +51,11 @@ function KitchenPreview({
           perimeterVisualFinishId={perimeterVisualFinishId}
           islandVisualFinishId={islandVisualFinishId}
           before={showBase}
+          sceneOverride={sceneOverride}
         />
 
         <div className="absolute left-3 top-3 max-w-[70%] rounded-full bg-background/90 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur">
-          <span className="truncate">
+          <span className="block whitespace-normal leading-snug">
             {showBase ? "Before · curated base scene" : changeLabel ?? "Illustrative curated preview"}
           </span>
         </div>
@@ -231,6 +234,7 @@ export function RoomPreview({
   className = "",
   hideChips,
   changeLabel,
+  sceneOverride,
 }: {
   room: Room;
   selections: Record<string, string>;
@@ -239,6 +243,7 @@ export function RoomPreview({
   /** Deprecated: mask QA is no longer surfaced. Ignored. */
   enableMaskQA?: boolean;
   changeLabel?: string;
+  sceneOverride?: SceneKey;
 }) {
   return room === "kitchen" ? (
     <KitchenPreview
@@ -246,6 +251,7 @@ export function RoomPreview({
       className={className}
       hideChips={hideChips}
       changeLabel={changeLabel}
+      sceneOverride={sceneOverride}
     />
   ) : (
     <BathroomPreview selections={selections} className={className} hideChips={hideChips} />
