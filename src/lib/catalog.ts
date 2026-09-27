@@ -95,14 +95,9 @@ export const KITCHEN_CATEGORIES: CategoryDef[] = [
   { id: "islandWaterfall", label: "Island Waterfall", group: "island" },
   { id: "extendedIslandCountertop", label: "Extended Island Countertop", group: "island" },
   { id: "perimeterFinish", label: "Kitchen Perimeter Finish", group: "cabinetry" },
-  { id: "dishwasher", label: "Dishwasher", group: "appliances" },
-  { id: "cooktop", label: "Cooktop", group: "appliances" },
-  { id: "range", label: "Range", group: "appliances" },
-  { id: "hood", label: "Hood", group: "appliances" },
-  { id: "microwave", label: "Microwave", group: "appliances" },
-  { id: "wallOven", label: "Wall Oven", group: "appliances" },
-  { id: "refrigerator", label: "Refrigerator", group: "appliances" },
 ];
+
+export const APPLIANCE_CATEGORIES = new Set(["dishwasher", "cooktop", "range", "hood", "microwave", "wallOven", "refrigerator"]);
 
 
 export const BATHROOM_CATEGORIES: CategoryDef[] = [
@@ -628,9 +623,10 @@ export function defaultSelections(room: Room, layout: KitchenLayout = "standard"
 }
 
 export function totalFor(selections: Record<string, string>, layout: KitchenLayout = "standard") {
-  return Object.values(selections).reduce((sum, id) => {
+  return Object.entries(selections).reduce((sum, [category, id]) => {
+    if (APPLIANCE_CATEGORIES.has(category)) return sum;
     const p = productById(id);
-    return sum + (p ? priceFor(p, layout) : 0);
+    return sum + (p && !APPLIANCE_CATEGORIES.has(p.category) ? priceFor(p, layout) : 0);
   }, 0);
 }
 
@@ -657,6 +653,7 @@ export function selectionIssues(
 ): SelectionIssue[] {
   const issues: SelectionIssue[] = [];
   for (const [cat, id] of Object.entries(selections)) {
+    if (APPLIANCE_CATEGORIES.has(cat)) continue;
     const p = productById(id);
     if (!p) continue;
     // layout availability

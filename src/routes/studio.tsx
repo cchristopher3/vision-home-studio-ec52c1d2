@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   BATHROOM_CATEGORIES,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/catalog";
 import { useStudio } from "@/lib/store";
 import { RoomPreview } from "@/components/RoomPreview";
+import { pickScene, sceneForChoice, type SceneKey } from "@/components/KitchenPhotoScene";
 import { ProductSwatch } from "@/components/ProductSwatch";
 import {
   COLOR_FAMILIES,
@@ -100,19 +101,6 @@ const KITCHEN_GROUPS: MacroGroup[] = [
     label: "Island",
     categoryIds: ["islandFinish", "islandTrim", "islandWaterfall", "extendedIslandCountertop"],
   },
-  {
-    id: "appliances",
-    label: "Appliances",
-    categoryIds: [
-      "dishwasher",
-      "cooktop",
-      "range",
-      "hood",
-      "microwave",
-      "wallOven",
-      "refrigerator",
-    ],
-  },
 ];
 
 const BATHROOM_GROUPS: MacroGroup[] = [
@@ -146,7 +134,7 @@ function StudioPage() {
   const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId)!;
   const total = totalFor(selections, layoutForTotal);
   const issues = selectionIssues(selections, layoutForTotal);
-  const selectedCount = Object.keys(selections).length;
+  const selectedCount = categories.filter((category) => !!selections[category.id]).length;
 
   // debug via ?debug=1
   const [debugEnabled, setDebugEnabled] = useState(false);
@@ -157,25 +145,52 @@ function StudioPage() {
 
   // Track the most recently changed category → drives the "current change" pill on the preview.
   const [recentCategory, setRecentCategory] = useState<string | null>(null);
+  const [recentLabel, setRecentLabel] = useState<string | null>(null);
+  const [sceneOverride, setSceneOverride] = useState<SceneKey | undefined>();
+  const sceneRef = useRef<SceneKey>(pickScene(selections).scene);
   const changeLabel = useMemo(() => {
+    if (recentLabel) return recentLabel;
     if (!recentCategory) return undefined;
     const cat = categories.find((c) => c.id === recentCategory);
     const prod = productById(selections[recentCategory]);
     if (!cat || !prod) return undefined;
     return `${cat.label} · ${prod.name}`;
-  }, [recentCategory, categories, selections]);
+  }, [recentCategory, recentLabel, categories, selections]);
+
+  const advanceScene = (categoryId: string, productId: string) => {
+    const next = sceneForChoice(categoryId, productId, sceneRef.current);
+    sceneRef.current = next;
+    setSceneOverride(next);
+  };
 
   const handleSelect = (categoryId: string, productId: string) => {
     selectProduct(categoryId, productId);
     setRecentCategory(categoryId);
+    setRecentLabel(null);
+    if (room === "kitchen") advanceScene(categoryId, productId);
+  };
+
+  const handleVisualFinish = (which: "perimeter" | "island", id: string) => {
+    useStudio.getState().setVisualFinish(which, id);
+    const finish = STONE_TEXTURES.find((item) => item.id === id);
+    setRecentCategory(null);
+    setRecentLabel(`${which === "perimeter" ? "Perimeter countertop" : "Island countertop"} · ${finish?.name ?? id}`);
+    advanceScene(which === "perimeter" ? "countertops" : "islandCounter", id);
   };
 
   // Accordion expanded group (single-open on desktop).
   const [openGroup, setOpenGroup] = useState<string>(groups[0].id);
+  const previousRoom = useRef(room);
   // Reset the accordion when room changes.
   useEffect(() => {
+    // Do not clear the first selection made while initial hydration/effects settle.
+    if (previousRoom.current === room) return;
+    previousRoom.current = room;
     setOpenGroup(groups[0].id);
     setRecentCategory(null);
+    setRecentLabel(null);
+    setSceneOverride(undefined);
+    sceneRef.current = pickScene(useStudio.getState().selections).scene;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
@@ -253,7 +268,7 @@ function StudioPage() {
       {/* Two-column workspace */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Preview column */}
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div className="sticky top-0 z-20 self-start bg-background pb-2 lg:top-4 lg:z-auto">
           <RoomPreview
             room={room}
             selections={selections}
@@ -261,6 +276,7 @@ function StudioPage() {
             hideChips
             enableMaskQA={debugEnabled}
             changeLabel={changeLabel}
+            sceneOverride={sceneOverride}
           />
 
           {issues.length > 0 && (
@@ -295,6 +311,7 @@ function StudioPage() {
                   selections={selections}
                   layoutForTotal={layoutForTotal}
                   onSelect={handleSelect}
+                  onVisualFinish={handleVisualFinish}
                 />
               ))}
             </Accordion>
@@ -359,6 +376,7 @@ function StudioPage() {
                 selections={selections}
                 layoutForTotal={layoutForTotal}
                 onSelect={handleSelect}
+                onVisualFinish={handleVisualFinish}
                 compact
               />
               <div className="mt-3 flex justify-end">
@@ -443,7 +461,7 @@ function ActionBar({
   layoutForTotal: "standard" | "alt1";
 }) {
   return (
-    <div className="sticky top-2 z-30 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur">
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur lg:sticky lg:top-2 lg:z-30">
       <div className="flex min-w-0 items-baseline gap-2">
         <span className="text-[11px] uppercase tracking-widest text-muted-foreground">Total</span>
         <span className="text-lg font-semibold tabular-nums">{formatMoney(total)}</span>
@@ -545,12 +563,14 @@ function GroupAccordionItem({
   selections,
   layoutForTotal,
   onSelect,
+  onVisualFinish,
 }: {
   group: MacroGroup;
   categories: CategoryDef[];
   selections: Record<string, string>;
   layoutForTotal: "standard" | "alt1";
   onSelect: (categoryId: string, productId: string) => void;
+  onVisualFinish: (which: "perimeter" | "island", id: string) => void;
 }) {
   const cats = group.categoryIds
     .map((id) => categories.find((c) => c.id === id))
@@ -598,6 +618,7 @@ function GroupAccordionItem({
           selections={selections}
           layoutForTotal={layoutForTotal}
           onSelect={onSelect}
+          onVisualFinish={onVisualFinish}
         />
       </AccordionContent>
     </AccordionItem>
@@ -612,6 +633,7 @@ function GroupPicker({
   selections,
   layoutForTotal,
   onSelect,
+  onVisualFinish,
   compact,
 }: {
   group: MacroGroup;
@@ -619,6 +641,7 @@ function GroupPicker({
   selections: Record<string, string>;
   layoutForTotal: "standard" | "alt1";
   onSelect: (categoryId: string, productId: string) => void;
+  onVisualFinish: (which: "perimeter" | "island", id: string) => void;
   compact?: boolean;
 }) {
   const cats = group.categoryIds
@@ -640,9 +663,24 @@ function GroupPicker({
     : productsFor("bathroom", cat.id, layoutForTotal);
 
   const selectedId = selections[cat.id];
+  const cabinetHeight = selectedId?.match(/-(30|36|42)$/)?.[1] ?? "30";
+  const cabinetStyles = cat.id === "cabinets" ? products.filter((p) => p.id.endsWith(`-${cabinetHeight}`)) : products;
 
   return (
     <div className="space-y-3">
+      {cat.id === "cabinets" && (
+        <div>
+          <div className="mb-1 text-xs font-medium">Cabinet Height/Configuration</div>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Cabinet Height/Configuration">
+            {["30", "36", "42"].map((height) => {
+              const currentStyle = selectedId?.replace(/-(30|36|42)$/, "") ?? "cab-seacrest";
+              const target = `${currentStyle}-${height}`;
+              return <Button key={height} type="button" size="sm" variant={cabinetHeight === height ? "default" : "outline"} aria-pressed={cabinetHeight === height} onClick={() => onSelect("cabinets", target)}>{height === "42" ? '42" straight' : `${height}" staggered`}</Button>;
+            })}
+          </div>
+          <div className="mt-3 text-xs font-medium">Cabinet Style/Finish</div>
+        </div>
+      )}
       {cats.length > 1 && (
         <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-secondary/40 p-0.5">
           {cats.map((c) => (
@@ -667,7 +705,7 @@ function GroupPicker({
           compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"
         }`}
       >
-        {products.map((p) => {
+         {cabinetStyles.map((p) => {
           const compat = isProductCompatible(p, selections);
           return (
             <ProductSwatch
@@ -686,6 +724,7 @@ function GroupPicker({
         <VisualFinishPicker
           which={activeCat === "islandCounter" ? "island" : "perimeter"}
           compact={compact}
+          onSelect={onVisualFinish}
         />
       )}
     </div>
@@ -697,13 +736,14 @@ function GroupPicker({
 function VisualFinishPicker({
   which,
   compact,
+  onSelect,
 }: {
   which: "perimeter" | "island";
   compact?: boolean;
+  onSelect: (which: "perimeter" | "island", id: string) => void;
 }) {
   const perimeter = useStudio((s) => s.perimeterVisualFinishId);
   const island = useStudio((s) => s.islandVisualFinishId);
-  const setVisualFinish = useStudio((s) => s.setVisualFinish);
   const currentId = which === "perimeter" ? perimeter : island;
   const [family, setFamily] = useState<string>("all");
   const [showAll, setShowAll] = useState(false);
@@ -746,7 +786,7 @@ function VisualFinishPicker({
           return (
             <button
               key={s.id}
-              onClick={() => setVisualFinish(which, s.id)}
+               onClick={() => onSelect(which, s.id)}
               className={`group relative overflow-hidden rounded-lg border text-left transition ${
                 selected ? "border-foreground ring-2 ring-foreground/20" : "border-border hover:border-foreground/40"
               }`}
