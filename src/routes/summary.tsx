@@ -22,10 +22,6 @@ export const Route = createFileRoute("/summary")({
     meta: [
       { title: "Selection summary — HomeVision Studio" },
       { name: "description", content: "Your complete finish selections, upgrade totals, and estimated payment impact." },
-      { property: "og:title", content: "Selection summary — HomeVision Studio" },
-      { property: "og:description", content: "Review your finish selections, upgrade totals, and estimated payment impact." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SummaryPage,

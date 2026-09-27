@@ -9,10 +9,6 @@ export const Route = createFileRoute("/setup")({
     meta: [
       { title: "Set up your home — HomeVision Studio" },
       { name: "description", content: "Choose your builder, community, floor plan, and room to start designing." },
-      { property: "og:title", content: "Set up your home — HomeVision Studio" },
-      { property: "og:description", content: "Choose a community, floor plan, and room to begin your home design." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SetupPage,

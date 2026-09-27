@@ -21,10 +21,6 @@ export const Route = createFileRoute("/compare")({
     meta: [
       { title: "Compare designs — HomeVision Studio" },
       { name: "description", content: "Compare two saved designs side by side and pick your favorite." },
-      { property: "og:title", content: "Compare designs — HomeVision Studio" },
-      { property: "og:description", content: "Compare saved kitchen or bath designs side by side." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ComparePage,

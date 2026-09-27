@@ -5,14 +5,6 @@ import bathClassic from "@/assets/bath-classic.jpg";
 import { ArrowRight, Compass, Layers, Share2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [
-    { title: "HomeVision Studio — Design your new home" },
-    { name: "description", content: "Explore builder-inspired finishes for your kitchen and bath before your new home is built." },
-    { property: "og:title", content: "HomeVision Studio — Design your new home" },
-    { property: "og:description", content: "Explore builder-inspired finishes for your kitchen and bath before your new home is built." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
   component: Landing,
 });
 
