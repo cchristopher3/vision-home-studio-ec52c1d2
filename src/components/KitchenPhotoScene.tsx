@@ -92,7 +92,7 @@ export function pickScene(selections: Record<string, string>): {
 }
 
 export function KitchenPhotoScene({ selections, before, sceneOverride }: Props) {
-  const { scene, exact } = pickScene(selections);
+  const { scene } = pickScene(selections);
   const target: SceneKey = before ? "A" : sceneOverride ?? scene;
 
   // Manage a two-layer crossfade so the outgoing image stays mounted for
@@ -161,7 +161,7 @@ export function KitchenPhotoScene({ selections, before, sceneOverride }: Props) 
         </div>
       )}
 
-      {!failed && !before && (!exact || sceneOverride) && (
+      {!failed && !before && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-start gap-1">
           <span className="rounded-full bg-background/90 px-3 py-1 text-[10px] text-muted-foreground backdrop-blur">
             Closest available visual — selections and pricing remain exact.

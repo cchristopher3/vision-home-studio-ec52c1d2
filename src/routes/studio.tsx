@@ -264,8 +264,8 @@ function StudioPage() {
       {/* Two-column workspace */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Preview column */}
-        <div className="lg:sticky lg:top-4 lg:self-start">
-              <RoomPreview
+        <div className="sticky top-0 z-20 self-start bg-background pb-2 lg:top-4 lg:z-auto">
+          <RoomPreview
             room={room}
             selections={selections}
             className="w-full"
@@ -336,7 +336,7 @@ function StudioPage() {
         </div>
 
         {/* Mobile category chip row */}
-        <div className="sticky top-16 z-20 lg:hidden">
+        <div className="lg:hidden">
           <div className="flex gap-2 overflow-x-auto pb-2">
             {groups.map((g) => {
               const complete = g.categoryIds.every((cid) => !!selections[cid]);
@@ -457,7 +457,7 @@ function ActionBar({
   layoutForTotal: "standard" | "alt1";
 }) {
   return (
-    <div className="sticky top-2 z-30 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur">
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background/95 p-2 shadow-sm backdrop-blur lg:sticky lg:top-2 lg:z-30">
       <div className="flex min-w-0 items-baseline gap-2">
         <span className="text-[11px] uppercase tracking-widest text-muted-foreground">Total</span>
         <span className="text-lg font-semibold tabular-nums">{formatMoney(total)}</span>

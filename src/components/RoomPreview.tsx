@@ -54,12 +54,6 @@ function KitchenPreview({
           sceneOverride={sceneOverride}
         />
 
-        <div className="absolute left-3 top-3 max-w-[70%] rounded-full bg-background/90 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur">
-          <span className="block whitespace-normal leading-snug">
-            {showBase ? "Before · curated base scene" : changeLabel ?? "Illustrative curated preview"}
-          </span>
-        </div>
-
         <div className="absolute right-3 top-3 flex gap-1.5">
           <button
             onClick={() => setShowBase(false)}
@@ -80,6 +74,9 @@ function KitchenPreview({
             Before
           </button>
         </div>
+      </div>
+      <div className="border-t border-border bg-card px-3 py-2 text-xs font-medium text-foreground" data-preview-caption>
+        {showBase ? "Before · curated base scene" : changeLabel ?? "Illustrative curated preview"}
       </div>
 
       {!hideChips && chips.length > 0 && (
