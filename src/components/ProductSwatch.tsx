@@ -1,6 +1,8 @@
 import { Check, Eye, Info, Lock } from "lucide-react";
 import type { Product } from "@/lib/catalog";
 import { formatMoney } from "@/lib/catalog";
+import { MaterialThumbnail } from "@/components/MaterialThumbnail";
+import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export function ProductSwatch({
@@ -31,15 +33,15 @@ export function ProductSwatch({
           : "border-border hover:border-foreground/40"
       } bg-card overflow-hidden`}
     >
-      <button
+      <Button
+        type="button"
+        variant="ghost"
         onClick={onSelect}
         disabled={disabled}
-        className="block w-full text-left disabled:cursor-not-allowed"
+        className="block h-auto w-full rounded-none p-0 text-left whitespace-normal disabled:cursor-not-allowed"
       >
-        <div
-          className="relative aspect-[5/4] w-full"
-          style={{ background: product.swatch }}
-        >
+        <div className="relative aspect-[5/4] w-full">
+          <MaterialThumbnail product={product} className="absolute inset-0 h-full w-full" />
           {selected && (
             <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-background/95 text-foreground">
               <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
@@ -70,7 +72,7 @@ export function ProductSwatch({
         <div className="p-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-foreground">{product.name}</div>
+              <div className="text-[13px] font-medium text-foreground leading-snug">{product.name}</div>
             </div>
             <div className="text-right text-[12px] shrink-0">
               {product.included ? (
@@ -86,16 +88,19 @@ export function ProductSwatch({
             </div>
           )}
         </div>
-      </button>
+      </Button>
       <Popover>
         <PopoverTrigger asChild>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-background/95 text-muted-foreground shadow-sm transition hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
             aria-label="Product details"
             onClick={(e) => e.stopPropagation()}
           >
             <Info className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent side="top" className="w-72 text-xs">
           <div className="font-medium text-sm">{product.name}</div>
