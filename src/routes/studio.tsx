@@ -76,6 +76,10 @@ export const Route = createFileRoute("/studio")({
         content:
           "Customize kitchen or bath finishes with a live room preview beside compact category selectors.",
       },
+        { property: "og:title", content: "Design Studio — HomeVision Studio" },
+        { property: "og:description", content: "Customize kitchen and bath finishes with curated room previews and transparent pricing." },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: StudioPage,

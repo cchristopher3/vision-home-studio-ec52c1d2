@@ -33,6 +33,10 @@ export const Route = createFileRoute("/dashboard")({
         content:
           "Preview of the builder-facing product catalog management for the True Homes-Inspired Demo Catalog.",
       },
+      { property: "og:title", content: "Builder Dashboard — HomeVision Studio" },
+      { property: "og:description", content: "Preview builder-facing catalog management and project activity." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DashboardPage,
