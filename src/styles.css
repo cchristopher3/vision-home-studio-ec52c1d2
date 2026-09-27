@@ -109,3 +109,48 @@
     radial-gradient(circle at 20% 20%, oklch(0.9 0.02 75 / 0.4), transparent 50%),
     radial-gradient(circle at 80% 60%, oklch(0.85 0.03 60 / 0.3), transparent 55%);
 }
+
+/* Small material studies in option cards only. These never touch the photo. */
+.material-thumb { position: relative; overflow: hidden; background-size: cover; }
+.material-thumb::before, .material-thumb::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.material-thumb[data-material="cabinet"]::before {
+  inset: 12% 18%; border: 5px solid rgb(24 23 20 / .22);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / .27), 3px 5px 9px rgb(0 0 0 / .24);
+}
+.material-thumb[data-material="cabinet"]::after {
+  inset: auto 24% 16% 24%; height: 3px; border-radius: 100%; background: rgb(35 33 31 / .55);
+  box-shadow: 0 -34px 0 -1px rgb(0 0 0 / .2);
+}
+.material-thumb[data-style*="galveston"], .material-thumb[data-style="cab-maddie"], .material-thumb[data-style="cab-reagan"] { background-blend-mode: multiply; background-image: repeating-linear-gradient(91deg, transparent 0 5px, rgb(55 32 10 / .14) 6px 7px, transparent 9px 16px), linear-gradient(130deg, rgb(255 255 255 / .2), transparent 55%) !important; }
+.material-thumb[data-style="cab-galveston"] { background-color: #a3744c !important; }
+.material-thumb[data-style="cab-galveston5"] { background-color: #80542f !important; }
+.material-thumb[data-style="cab-galveston5"]::before { border-width: 9px; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .2), inset 0 0 0 8px rgb(42 25 12 / .16); }
+.material-thumb[data-style="cab-maddie"] { background-color: #d5c8ab !important; }
+.material-thumb[data-style="cab-reagan"] { background-color: #b5a58c !important; }
+.material-thumb[data-style="cab-seacrest"] { background: linear-gradient(145deg,#faf8f3,#dfddd5) !important; }
+.material-thumb[data-style="cab-derby"] { background: linear-gradient(145deg,#bbb6a9,#777466) !important; }
+.material-thumb[data-style="cab-skylar"] { background: linear-gradient(145deg,#92908a,#4d5050) !important; }
+.material-thumb[data-style="cab-shay"] { background: linear-gradient(145deg,#546778,#1c2e43) !important; }
+.material-thumb[data-style="cab-felix"] { background: linear-gradient(145deg,#53585a,#131719) !important; }
+.material-thumb[data-material="wood"]::before {
+  background: repeating-linear-gradient(91deg, rgb(38 24 12 / .28) 0 1px, transparent 1px 12px, rgb(255 255 255 / .22) 13px 14px, transparent 15px 27px), repeating-linear-gradient(4deg, transparent 0 36px, rgb(20 15 11 / .45) 37px 39px);
+}
+.material-thumb[data-material="wood"][data-variation="1"]::before, .material-thumb[data-material="wood"][data-variation="3"]::before { transform: rotate(12deg) scale(1.4); }
+.material-thumb[data-material="tile"]::before {
+  background: repeating-linear-gradient(0deg, transparent 0 25px, rgb(255 255 255 / .8) 26px 28px), repeating-linear-gradient(90deg, transparent 0 47px, rgb(255 255 255 / .8) 48px 50px);
+}
+.material-thumb[data-material="tile"][data-variation="1"]::before, .material-thumb[data-material="tile"][data-variation="3"]::before { transform: rotate(45deg) scale(1.5); }
+.material-thumb[data-material="tile"][data-variation="2"]::before, .material-thumb[data-material="tile"][data-variation="5"]::before { background-size: 28px 20px; transform: skewY(-14deg) scale(1.3); }
+.material-thumb[data-material="stone"]::before {
+  background: repeating-linear-gradient(121deg, transparent 0 12px, rgb(91 87 83 / .4) 13px, transparent 15px 40px, rgb(255 255 255 / .65) 42px 44px, transparent 47px 70px);
+  transform: skewY(-8deg) scale(1.4);
+}
+.material-thumb[data-material="stone"][data-variation="1"]::before, .material-thumb[data-material="stone"][data-variation="4"]::before { background: radial-gradient(circle at 20% 30%, rgb(34 32 28 / .45) 0 1px, transparent 3px), radial-gradient(circle at 65% 70%, rgb(60 50 40 / .45) 0 2px, transparent 4px); background-size: 13px 17px, 19px 23px; }
+.material-thumb[data-material="stone"][data-variation="2"]::before, .material-thumb[data-material="stone"][data-variation="5"]::before { transform: rotate(40deg) scale(1.5); }
+.material-thumb[data-material="sink"]::before { inset: 13% 15%; border: 7px solid rgb(255 255 255 / .7); border-radius: 8% 8% 40% 40%; background: linear-gradient(145deg,rgb(255 255 255 / .55),transparent 40%,rgb(35 40 42 / .4)); box-shadow: 4px 6px 12px rgb(0 0 0 / .3); }
+.material-thumb[data-material="sink"]::after { inset: auto 46% 23% 46%; aspect-ratio: 1; border-radius: 50%; background: rgb(35 40 42 / .55); }
+.material-thumb[data-material="sink"][data-variation="1"]::before, .material-thumb[data-material="sink"][data-variation="3"]::before { border-radius: 3% 3% 18% 18%; }
+.material-thumb[data-material="metal"]::before { inset: 13% 32% 18%; border: 9px solid rgb(255 255 255 / .48); border-bottom: 0; border-radius: 50% 50% 0 0; box-shadow: 4px 5px 8px rgb(0 0 0 / .27); }
+.material-thumb[data-material="metal"]::after { inset: auto 24% 16% 24%; height: 8px; border-radius: 40%; background: rgb(255 255 255 / .5); box-shadow: 3px 3px 5px rgb(0 0 0 / .3); }
+.material-thumb[data-material="metal"][data-variation="1"]::before, .material-thumb[data-material="metal"][data-variation="4"]::before { border-radius: 8% 8% 0 0; transform: skewX(-12deg); }
+.material-thumb[data-material="metal"][data-variation="2"]::before, .material-thumb[data-material="metal"][data-variation="5"]::before { border-style: double; border-width: 13px; }
