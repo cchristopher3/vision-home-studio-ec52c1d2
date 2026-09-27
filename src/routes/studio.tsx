@@ -19,6 +19,7 @@ import {
 } from "@/lib/catalog";
 import { useStudio } from "@/lib/store";
 import { RoomPreview } from "@/components/RoomPreview";
+import { pickScene, sceneForChoice, type SceneKey } from "@/components/KitchenPhotoScene";
 import { ProductSwatch } from "@/components/ProductSwatch";
 import {
   COLOR_FAMILIES,
@@ -100,19 +101,6 @@ const KITCHEN_GROUPS: MacroGroup[] = [
     label: "Island",
     categoryIds: ["islandFinish", "islandTrim", "islandWaterfall", "extendedIslandCountertop"],
   },
-  {
-    id: "appliances",
-    label: "Appliances",
-    categoryIds: [
-      "dishwasher",
-      "cooktop",
-      "range",
-      "hood",
-      "microwave",
-      "wallOven",
-      "refrigerator",
-    ],
-  },
 ];
 
 const BATHROOM_GROUPS: MacroGroup[] = [
@@ -146,7 +134,7 @@ function StudioPage() {
   const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId)!;
   const total = totalFor(selections, layoutForTotal);
   const issues = selectionIssues(selections, layoutForTotal);
-  const selectedCount = Object.keys(selections).length;
+  const selectedCount = categories.filter((category) => !!selections[category.id]).length;
 
   // debug via ?debug=1
   const [debugEnabled, setDebugEnabled] = useState(false);
@@ -157,17 +145,38 @@ function StudioPage() {
 
   // Track the most recently changed category → drives the "current change" pill on the preview.
   const [recentCategory, setRecentCategory] = useState<string | null>(null);
+  const [recentLabel, setRecentLabel] = useState<string | null>(null);
+  const [sceneOverride, setSceneOverride] = useState<SceneKey | undefined>();
+  const sceneRef = useRef<SceneKey>(pickScene(selections).scene);
   const changeLabel = useMemo(() => {
+    if (recentLabel) return recentLabel;
     if (!recentCategory) return undefined;
     const cat = categories.find((c) => c.id === recentCategory);
     const prod = productById(selections[recentCategory]);
     if (!cat || !prod) return undefined;
     return `${cat.label} · ${prod.name}`;
-  }, [recentCategory, categories, selections]);
+  }, [recentCategory, recentLabel, categories, selections]);
+
+  const advanceScene = (categoryId: string, productId: string) => {
+    const next = sceneForChoice(categoryId, productId, sceneRef.current);
+    sceneRef.current = next;
+    setSceneOverride(next);
+  };
 
   const handleSelect = (categoryId: string, productId: string) => {
     selectProduct(categoryId, productId);
     setRecentCategory(categoryId);
+    setRecentLabel(null);
+    if (room === "kitchen") advanceScene(categoryId, productId);
+  };
+
+  const handleVisualFinish = (which: "perimeter" | "island", id: string) => {
+    useStudio.getState().setVisualFinish(which, id);
+    const { STONE_TEXTURES: textures } = { STONE_TEXTURES };
+    const finish = textures.find((item) => item.id === id);
+    setRecentCategory(null);
+    setRecentLabel(`${which === "perimeter" ? "Perimeter countertop" : "Island countertop"} · ${finish?.name ?? id}`);
+    advanceScene(which === "perimeter" ? "countertops" : "islandCounter", id);
   };
 
   // Accordion expanded group (single-open on desktop).
@@ -176,6 +185,9 @@ function StudioPage() {
   useEffect(() => {
     setOpenGroup(groups[0].id);
     setRecentCategory(null);
+    setRecentLabel(null);
+    setSceneOverride(undefined);
+    sceneRef.current = pickScene(useStudio.getState().selections).scene;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
@@ -254,13 +266,14 @@ function StudioPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
         {/* Preview column */}
         <div className="lg:sticky lg:top-4 lg:self-start">
-          <RoomPreview
+              <RoomPreview
             room={room}
             selections={selections}
             className="w-full"
             hideChips
             enableMaskQA={debugEnabled}
             changeLabel={changeLabel}
+            sceneOverride={sceneOverride}
           />
 
           {issues.length > 0 && (
@@ -295,6 +308,7 @@ function StudioPage() {
                   selections={selections}
                   layoutForTotal={layoutForTotal}
                   onSelect={handleSelect}
+                  onVisualFinish={handleVisualFinish}
                 />
               ))}
             </Accordion>
@@ -323,7 +337,7 @@ function StudioPage() {
         </div>
 
         {/* Mobile category chip row */}
-        <div className="lg:hidden">
+        <div className="sticky top-16 z-20 lg:hidden">
           <div className="flex gap-2 overflow-x-auto pb-2">
             {groups.map((g) => {
               const complete = g.categoryIds.every((cid) => !!selections[cid]);
@@ -359,6 +373,7 @@ function StudioPage() {
                 selections={selections}
                 layoutForTotal={layoutForTotal}
                 onSelect={handleSelect}
+                onVisualFinish={handleVisualFinish}
                 compact
               />
               <div className="mt-3 flex justify-end">
