@@ -184,8 +184,12 @@ function StudioPage() {
 
   // Accordion expanded group (single-open on desktop).
   const [openGroup, setOpenGroup] = useState<string>(groups[0].id);
+  const previousRoom = useRef(room);
   // Reset the accordion when room changes.
   useEffect(() => {
+    // Do not clear the first selection made while initial hydration/effects settle.
+    if (previousRoom.current === room) return;
+    previousRoom.current = room;
     setOpenGroup(groups[0].id);
     setRecentCategory(null);
     setRecentLabel(null);
