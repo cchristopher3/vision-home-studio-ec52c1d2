@@ -23,7 +23,7 @@ export function SiteHeader() {
             <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground -mt-0.5">Studio</div>
           </div>
         </Link>
-        <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
           {navLinks}
         </nav>
         <Link
@@ -33,7 +33,7 @@ export function SiteHeader() {
           Start Designing
         </Link>
       </div>
-      <nav className="md:hidden flex items-center gap-5 overflow-x-auto border-t border-border/60 px-5 py-2 text-xs text-muted-foreground">
+      <nav aria-label="Mobile navigation" className="md:hidden flex items-center gap-5 overflow-x-auto border-t border-border/60 px-5 py-2 text-xs text-muted-foreground">
         {navLinks}
       </nav>
     </header>

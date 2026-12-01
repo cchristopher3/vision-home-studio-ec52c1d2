@@ -84,7 +84,7 @@ function SetupPage() {
                 <ChefHat className="h-5 w-5 text-accent" strokeWidth={1.6} />
                 <div className="font-display text-xl">Kitchen</div>
               </div>
-              <div className="text-xs text-muted-foreground mt-2">Cabinets, counters, backsplash, flooring, hardware, paint.</div>
+              <div className="text-xs text-muted-foreground mt-2">Cabinets, countertops, backsplash, flooring, fixtures, and island options.</div>
             </Card>
             <Card selected={room === "bathroom"} onClick={() => setRoom("bathroom")}>
               <div className="flex items-center gap-3">
@@ -124,6 +124,8 @@ function Section({ index, title, children }: { index: string; title: string; chi
 function Card({ selected, onClick, children }: { selected?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
+      type="button"
+      aria-pressed={!!selected}
       onClick={onClick}
       className={`relative text-left rounded-2xl border p-5 transition ${
         selected

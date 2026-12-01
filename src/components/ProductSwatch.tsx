@@ -7,17 +7,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 export function ProductSwatch({
   product,
+  priceOverride,
   selected,
   disabled,
   disabledReason,
   onSelect,
 }: {
   product: Product;
+  priceOverride?: number;
   selected: boolean;
   disabled?: boolean;
   disabledReason?: string;
   onSelect: () => void;
 }) {
+  const displayPrice = priceOverride ?? product.price;
   const priceLabel = product.included
     ? "Included"
     : product.status === "optional"
@@ -78,7 +81,7 @@ export function ProductSwatch({
               {product.included ? (
                 <span className="text-muted-foreground">Included</span>
               ) : (
-                <span className="text-foreground">+{formatMoney(product.price)}</span>
+                <span className="text-foreground">+{formatMoney(displayPrice)}</span>
               )}
             </div>
           </div>
@@ -95,8 +98,8 @@ export function ProductSwatch({
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-background/95 text-muted-foreground shadow-sm transition hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
-            aria-label="Product details"
+            className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-background/95 text-muted-foreground shadow-sm transition hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+            aria-label={`Product details for ${product.name}`}
             onClick={(e) => e.stopPropagation()}
           >
             <Info className="h-3.5 w-3.5" />
@@ -111,7 +114,7 @@ export function ProductSwatch({
             <div className="text-muted-foreground">Finish</div><div>{product.finish}</div>
             <div className="text-muted-foreground">Status</div><div className="capitalize">{product.status}</div>
             <div className="text-muted-foreground">Price</div>
-            <div>{product.included ? "Included" : `+${formatMoney(product.price)}`}</div>
+            <div>{product.included ? "Included" : `+${formatMoney(displayPrice)}`}</div>
             {product.effectiveDate && (<><div className="text-muted-foreground">Effective</div><div>{product.effectiveDate}</div></>)}
           </div>
           {product.builderNotes && (

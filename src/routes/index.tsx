@@ -5,6 +5,22 @@ import bathClassic from "@/assets/bath-classic.jpg";
 import { ArrowRight, Compass, Layers, Share2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "HomeVision Studio — Visualize your new home's finishes" },
+      {
+        name: "description",
+        content: "Preview builder-approved cabinets, countertops, flooring, and fixtures inside curated kitchen and bath scenes.",
+      },
+      { property: "og:title", content: "HomeVision Studio — See Your Home Before It's Built" },
+      {
+        property: "og:description",
+        content: "Preview builder-approved cabinets, countertops, flooring, and fixtures inside curated kitchen and bath scenes.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Landing,
 });
 
@@ -60,7 +76,7 @@ function Landing() {
           <ol className="space-y-8">
             {[
               { icon: Compass, title: "Select your home", body: "Choose your builder, community, and floor plan. Pick either kitchen or primary bath to design first." },
-              { icon: Layers, title: "Customize your finishes", body: "Swap cabinets, counters, backsplashes, flooring, hardware, and paint. Watch the whole room shift with each choice." },
+              { icon: Layers, title: "Customize your finishes", body: "Explore cabinets, countertops, backsplashes, flooring, fixtures, and island options with live upgrade pricing." },
               { icon: Share2, title: "Save and share your design", body: "Save multiple versions, compare them side by side, and send a polished summary to your design consultant." },
             ].map((s, i) => (
               <li key={s.title} className="grid grid-cols-[auto_1fr] gap-5 border-t border-border/70 pt-8 first:border-t-0 first:pt-0">
@@ -120,7 +136,11 @@ function Landing() {
               </Link>
             </div>
           </div>
-          <dl className="grid grid-cols-2 gap-3">
+          <div>
+            <div className="mb-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              Illustrative pilot targets
+            </div>
+            <dl className="grid grid-cols-2 gap-3">
             {[
               { k: "+38%", v: "Buyer confidence in finish choices" },
               { k: "2.4×", v: "Faster average selection appointments" },
@@ -132,7 +152,8 @@ function Landing() {
                 <div className="mt-2 text-xs text-muted-foreground leading-snug">{s.v}</div>
               </div>
             ))}
-          </dl>
+            </dl>
+          </div>
         </div>
       </section>
 

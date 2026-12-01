@@ -130,9 +130,9 @@ function StudioPage() {
   const groups = room === "kitchen" ? KITCHEN_GROUPS : BATHROOM_GROUPS;
   const layoutForTotal = room === "kitchen" ? kitchenLayout : "standard";
 
-  const community = COMMUNITIES.find((c) => c.id === communityId)!;
-  const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId)!;
-  const total = totalFor(selections, layoutForTotal);
+  const community = COMMUNITIES.find((c) => c.id === communityId) ?? COMMUNITIES[0]!;
+  const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId) ?? FLOOR_PLANS[0]!;
+  const total = totalFor(selections, layoutForTotal, room);
   const issues = selectionIssues(selections, layoutForTotal);
   const selectedCount = categories.filter((category) => !!selections[category.id]).length;
 
@@ -240,6 +240,7 @@ function StudioPage() {
           {KITCHEN_LAYOUTS.map((l) => (
             <button
               key={l.id}
+              type="button"
               onClick={() => setKitchenLayout(l.id)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 kitchenLayout === l.id
@@ -347,6 +348,7 @@ function StudioPage() {
               return (
                 <button
                   key={g.id}
+                  type="button"
                   onClick={() => setMobileGroup(g.id)}
                   className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm"
                 >
@@ -422,6 +424,7 @@ function RoomToggle({ room, onChange }: { room: "kitchen" | "bathroom"; onChange
   return (
     <div className="inline-flex rounded-full border border-border bg-card p-0.5">
       <button
+        type="button"
         onClick={() => onChange("kitchen")}
         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
           room === "kitchen" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
@@ -431,6 +434,7 @@ function RoomToggle({ room, onChange }: { room: "kitchen" | "bathroom"; onChange
         <ChefHat className="h-3.5 w-3.5" /> Kitchen
       </button>
       <button
+        type="button"
         onClick={() => onChange("bathroom")}
         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
           room === "bathroom" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
@@ -686,6 +690,7 @@ function GroupPicker({
           {cats.map((c) => (
             <button
               key={c.id}
+              type="button"
               onClick={() => setActiveCat(c.id)}
               className={`rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
                 activeCat === c.id
@@ -700,25 +705,32 @@ function GroupPicker({
         </div>
       )}
 
-      <div
-        className={`grid gap-2 ${
-          compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"
-        }`}
-      >
-         {cabinetStyles.map((p) => {
-          const compat = isProductCompatible(p, selections);
-          return (
-            <ProductSwatch
-              key={p.id}
-              product={p}
-              selected={selectedId === p.id}
-              disabled={!compat.ok}
-              disabledReason={compat.ok ? undefined : compat.reason}
-              onSelect={() => onSelect(cat.id, p.id)}
-            />
-          );
-        })}
-      </div>
+      {cabinetStyles.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border bg-secondary/30 p-4 text-xs text-muted-foreground">
+          No options in this category for {layoutForTotal === "standard" ? "Standard Kitchen" : "Alternate Kitchen 1"}. Switch kitchen layout above to view layout-specific options.
+        </div>
+      ) : (
+        <div
+          className={`grid gap-2 ${
+            compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"
+          }`}
+        >
+          {cabinetStyles.map((p) => {
+            const compat = isProductCompatible(p, selections, layoutForTotal);
+            return (
+              <ProductSwatch
+                key={p.id}
+                product={p}
+                priceOverride={priceFor(p, layoutForTotal)}
+                selected={selectedId === p.id}
+                disabled={!compat.ok}
+                disabledReason={compat.ok ? undefined : compat.reason}
+                onSelect={() => onSelect(cat.id, p.id)}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {group.id === "countertops" && (
         <VisualFinishPicker

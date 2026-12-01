@@ -622,11 +622,17 @@ export function defaultSelections(room: Room, layout: KitchenLayout = "standard"
   return out;
 }
 
-export function totalFor(selections: Record<string, string>, layout: KitchenLayout = "standard") {
+export function totalFor(
+  selections: Record<string, string>,
+  layout: KitchenLayout = "standard",
+  room?: Room,
+) {
   return Object.entries(selections).reduce((sum, [category, id]) => {
     if (APPLIANCE_CATEGORIES.has(category)) return sum;
     const p = productById(id);
-    return sum + (p && !APPLIANCE_CATEGORIES.has(p.category) ? priceFor(p, layout) : 0);
+    if (!p || APPLIANCE_CATEGORIES.has(p.category)) return sum;
+    if (room && p.room !== room) return sum;
+    return sum + priceFor(p, layout);
   }, 0);
 }
 

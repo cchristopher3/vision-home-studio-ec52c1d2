@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
+  APPLIANCE_CATEGORIES,
+  BATHROOM_CATEGORIES,
   CATALOG_META,
   COMMUNITIES,
   FLOOR_PLANS,
@@ -51,9 +53,14 @@ function DashboardPage() {
   const [status, setStatus] = useState<"all" | ProductStatus>("all");
   const [layout, setLayout] = useState<"all" | "standard" | "alt1">("all");
 
+  const activeCatalog = useMemo(
+    () => PRODUCTS.filter((p) => !APPLIANCE_CATEGORIES.has(p.category)),
+    [],
+  );
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    return activeCatalog.filter((p) => {
       if (status !== "all" && p.status !== status) return false;
       if (layout !== "all" && p.room === "kitchen") {
         if (p.layouts && !p.layouts.includes(layout)) return false;
@@ -66,10 +73,12 @@ function DashboardPage() {
         p.category.toLowerCase().includes(q)
       );
     });
-  }, [query, status, layout]);
+  }, [activeCatalog, query, status, layout]);
 
   const categoryLabel = (id: string) =>
-    KITCHEN_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+    KITCHEN_CATEGORIES.find((c) => c.id === id)?.label ??
+    BATHROOM_CATEGORIES.find((c) => c.id === id)?.label ??
+    id;
 
   return (
     <div className="mx-auto max-w-[1500px] px-5 sm:px-8 py-10">
@@ -98,10 +107,10 @@ function DashboardPage() {
       </div>
 
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-6">
-        <Kpi icon={Users} label="Active buyer projects" value="24" trend="+3 this week" />
-        <Kpi icon={TrendingUp} label="Avg upgrade total" value={formatMoney(6480)} trend="+8% vs last month" />
-        <Kpi icon={Activity} label="Design completion" value="72%" trend="+5 pts" />
-        <Kpi icon={Home} label="Products in catalog" value={`${PRODUCTS.length}`} trend={`Effective ${CATALOG_META.effectiveDate}`} />
+        <Kpi icon={Users} label="Active buyer projects" value="24" trend="Sample demo metric" />
+        <Kpi icon={TrendingUp} label="Avg upgrade total" value={formatMoney(6480)} trend="Sample demo metric" />
+        <Kpi icon={Activity} label="Design completion" value="72%" trend="Sample demo metric" />
+        <Kpi icon={Home} label="Products in catalog" value={`${activeCatalog.length}`} trend={`Effective ${CATALOG_META.effectiveDate}`} />
       </div>
 
       {/* CATALOG TABLE */}
@@ -121,6 +130,7 @@ function DashboardPage() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search catalog"
                 placeholder="Search name, code, category…"
                 className="h-9 w-[240px] pl-8"
               />
@@ -171,7 +181,7 @@ function DashboardPage() {
                     </div>
                     <div className="text-[10px] text-muted-foreground">{p.manufacturer}</div>
                   </Td>
-                  <Td>{p.room === "kitchen" ? categoryLabel(p.category) : p.category}</Td>
+                  <Td>{categoryLabel(p.category)}</Td>
                   <Td>{p.configuration ?? "—"}</Td>
                   <Td className="text-right tabular-nums">
                     {p.included ? "Included" : formatMoney(p.price)}
@@ -224,7 +234,7 @@ function DashboardPage() {
         <div className="rounded-2xl border border-border bg-card overflow-hidden">
           <div className="p-5 border-b border-border">
             <div className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-              Active projects
+              Active projects · Sample demo data
             </div>
             <div className="font-display text-2xl mt-0.5">Buyer selections in progress</div>
           </div>
@@ -259,7 +269,11 @@ function DashboardPage() {
               <div className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                 Kitchen layouts
               </div>
-              <button className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => toast.message("Layout management is a read-only preview in this demo.")}
+                className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              >
                 Manage <ArrowUpRight className="h-3 w-3" />
               </button>
             </div>
@@ -271,7 +285,7 @@ function DashboardPage() {
                     <div className="text-[11px] text-muted-foreground">{l.description}</div>
                   </div>
                   <div className="text-[11px] text-muted-foreground shrink-0">
-                    {PRODUCTS.filter(
+                    {activeCatalog.filter(
                       (p) => p.room === "kitchen" && (!p.layouts || p.layouts.includes(l.id)),
                     ).length}{" "}
                     products
@@ -380,6 +394,8 @@ function FilterPill<T extends string>({
       {options.map((o) => (
         <button
           key={o}
+          type="button"
+          aria-pressed={value === o}
           onClick={() => onChange(o)}
           className={`rounded-full px-2.5 py-1 capitalize ${
             value === o

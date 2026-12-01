@@ -8,6 +8,7 @@ import {
   FLOOR_PLANS,
   KITCHEN_CATEGORIES,
   formatMoney,
+  priceFor,
   productById,
   totalFor,
 } from "@/lib/catalog";
@@ -30,6 +31,7 @@ function ComparePage() {
   const { savedDesigns, compareIds } = useStudio();
   const setCompare = useStudio((s) => s.setCompare);
   const deleteDesign = useStudio((s) => s.deleteDesign);
+  const loadDesign = useStudio((s) => s.loadDesign);
 
   useEffect(() => {
     if (savedDesigns.length && !compareIds[0]) {
@@ -61,6 +63,7 @@ function ComparePage() {
             options={savedDesigns}
             onSelect={(id) => setCompare(id, compareIds[1])}
             onDelete={(id) => { deleteDesign(id); toast.message("Design deleted"); }}
+            onChoose={(d) => { loadDesign(d); toast.success(`Loaded "${d.name}" into Studio`); }}
           />
           <DesignColumn
             label="Design B"
@@ -69,6 +72,7 @@ function ComparePage() {
             options={savedDesigns}
             onSelect={(id) => setCompare(compareIds[0], id)}
             onDelete={(id) => { deleteDesign(id); toast.message("Design deleted"); }}
+            onChoose={(d) => { loadDesign(d); toast.success(`Loaded "${d.name}" into Studio`); }}
           />
         </div>
       )}
@@ -97,6 +101,7 @@ function DesignColumn({
   options,
   onSelect,
   onDelete,
+  onChoose,
 }: {
   label: string;
   design?: SavedDesign;
@@ -104,12 +109,14 @@ function DesignColumn({
   options: SavedDesign[];
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
+  onChoose: (design: SavedDesign) => void;
 }) {
   const cats = useMemo(
     () => (design?.room === "bathroom" ? BATHROOM_CATEGORIES : KITCHEN_CATEGORIES),
     [design?.room]
   );
-  const total = design ? totalFor(design.selections) : 0;
+  const layoutForTotal = design?.room === "kitchen" ? design.kitchenLayout : "standard";
+  const total = design ? totalFor(design.selections, layoutForTotal, design.room) : 0;
   const community = design ? COMMUNITIES.find((c) => c.id === design.communityId) : undefined;
   const plan = design ? FLOOR_PLANS.find((p) => p.id === design.floorPlanId) : undefined;
 
@@ -130,7 +137,12 @@ function DesignColumn({
           </Select>
         </div>
         {design && (
-          <button onClick={() => onDelete(design.id)} className="text-muted-foreground hover:text-destructive" aria-label="Delete design">
+          <button
+            type="button"
+            onClick={() => onDelete(design.id)}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-destructive"
+            aria-label={`Delete ${design.name}`}
+          >
             <Trash2 className="h-4 w-4" />
           </button>
         )}
@@ -138,7 +150,7 @@ function DesignColumn({
 
       {design ? (
         <>
-          <RoomPreview room={design.room} selections={design.selections} className="aspect-[16/10] rounded-none border-0 border-b border-border" />
+          <RoomPreview room={design.room} selections={design.selections} hideChips className="rounded-none border-0 border-b border-border" />
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Stat label="Community" value={community?.name ?? "—"} />
@@ -151,27 +163,28 @@ function DesignColumn({
               <ul className="divide-y divide-border">
                 {cats.map((c) => {
                   const p = productById(design.selections[c.id]);
+                  if (!p) return null;
                   const otherP = other ? productById(other.selections[c.id]) : undefined;
                   const isDifferent = otherP && p && otherP.id !== p.id;
                   return (
                     <li key={c.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
-                      <div className="h-7 w-7 rounded-md border border-border" style={{ background: p?.swatch }} />
+                      <div className="h-7 w-7 rounded-md border border-border" style={{ background: p.swatch }} />
                       <div className="min-w-0">
                         <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{c.label}</div>
                         <div className="truncate text-sm">
-                          {p?.name}
+                          {p.name}
                           {isDifferent && <span className="ml-2 rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-accent">Different</span>}
                         </div>
                       </div>
                       <div className="text-sm text-right shrink-0">
-                        {p?.included ? <span className="text-muted-foreground">—</span> : <span>+{formatMoney(p?.price ?? 0)}</span>}
+                        {p.included ? <span className="text-muted-foreground">—</span> : <span>+{formatMoney(priceFor(p, layoutForTotal))}</span>}
                       </div>
                     </li>
                   );
                 })}
               </ul>
             </div>
-            <Button className="w-full gap-2" onClick={() => toast.success(`${design.name} chosen as your preferred design`)}>
+            <Button className="w-full gap-2" onClick={() => onChoose(design)}>
               <Check className="h-4 w-4" /> Choose this design
             </Button>
           </div>

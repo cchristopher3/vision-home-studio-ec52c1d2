@@ -194,7 +194,7 @@ function BathroomPreview({
           );
         })}
         <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-background/85 px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground backdrop-blur">
-          Live preview · updates with every selection
+          Illustrative preview · selections and pricing remain exact
         </div>
       </div>
 

@@ -40,6 +40,7 @@ interface StudioState {
   setVisualFinish: (which: "perimeter" | "island", id: string) => void;
   resetSelections: () => void;
   saveDesign: (name: string) => SavedDesign;
+  loadDesign: (design: SavedDesign) => void;
   deleteDesign: (id: string) => void;
   setCompare: (a: string | null, b: string | null) => void;
   setActiveCategory: (id: string | null) => void;
@@ -93,6 +94,21 @@ export const useStudio = create<StudioState>()(
         set({ savedDesigns: [design, ...s.savedDesigns] });
         return design;
       },
+      loadDesign: (design) =>
+        set({
+          builderId: design.builderId,
+          communityId: design.communityId,
+          floorPlanId: design.floorPlanId,
+          room: design.room,
+          kitchenLayout: design.kitchenLayout,
+          selections: {
+            ...defaultSelections(design.room, design.kitchenLayout),
+            ...Object.fromEntries(
+              Object.entries(design.selections).filter(([category]) => !APPLIANCE_CATEGORIES.has(category)),
+            ),
+          },
+          activeCategory: null,
+        }),
       deleteDesign: (id) => set((s) => ({
         savedDesigns: s.savedDesigns.filter((d) => d.id !== id),
         compareIds: [s.compareIds[0] === id ? null : s.compareIds[0], s.compareIds[1] === id ? null : s.compareIds[1]],

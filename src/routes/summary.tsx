@@ -31,12 +31,57 @@ function SummaryPage() {
   const { room, selections, builderId, communityId, floorPlanId, kitchenLayout } = useStudio();
   const cats = room === "kitchen" ? KITCHEN_CATEGORIES : BATHROOM_CATEGORIES;
   const layoutForTotal = room === "kitchen" ? kitchenLayout : "standard";
-  const total = totalFor(selections, layoutForTotal);
-  const builder = BUILDERS.find((b) => b.id === builderId)!;
-  const community = COMMUNITIES.find((c) => c.id === communityId)!;
-  const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId)!;
+  const total = totalFor(selections, layoutForTotal, room);
+  const builder = BUILDERS.find((b) => b.id === builderId) ?? BUILDERS[0]!;
+  const community = COMMUNITIES.find((c) => c.id === communityId) ?? COMMUNITIES[0]!;
+  const plan = FLOOR_PLANS.find((p) => p.id === floorPlanId) ?? FLOOR_PLANS[0]!;
   // 30-yr @ ~7% illustrative
   const monthly = Math.round((total * 0.0066) || 0);
+
+  const handleShare = async () => {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.clipboard && url) {
+        await navigator.clipboard.writeText(url);
+        toast.success("Page link copied (saved designs remain local to this browser)");
+        return;
+      }
+    } catch {
+      // Fallback below when clipboard API is unavailable or blocked.
+    }
+    toast.message("Copy this page URL from your browser bar. Saved designs remain local to this browser.");
+  };
+
+  const handleDownload = () => {
+    const lines = [
+      "HOMEVISION STUDIO — SELECTION SUMMARY",
+      `Builder: ${builder.name}`,
+      `Community: ${community.name}`,
+      `Floor Plan: ${plan.name}`,
+      `Room: ${room === "kitchen" ? `Kitchen (${kitchenLayout === "alt1" ? "Alternate Kitchen 1" : "Standard Kitchen"})` : "Primary Bath"}`,
+      "",
+      "SELECTED PRODUCTS",
+      ...cats.flatMap((c) => {
+        const p = productById(selections[c.id]);
+        if (!p) return [];
+        const priceLabel = p.included ? "Included" : `+${formatMoney(priceFor(p, layoutForTotal))}`;
+        return [`- ${c.label}: ${p.name}${p.code ? ` (${p.code})` : ""} — ${priceLabel}`];
+      }),
+      "",
+      `Total Upgrade Cost: ${formatMoney(total)}`,
+      `Illustrative Est. Payment Impact: +${formatMoney(monthly)} / month (~7% APR, 30 yr; not a loan offer)`,
+      "",
+      CATALOG_META.disclaimer,
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `homevision-summary-${room}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Selection summary downloaded");
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-5 sm:px-8 py-12">
@@ -49,7 +94,7 @@ function SummaryPage() {
       </div>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <RoomPreview room={room} selections={selections} className="aspect-[16/9] rounded-none border-0 border-b border-border" />
+        <RoomPreview room={room} selections={selections} hideChips className="rounded-none border-0 border-b border-border" />
 
         <div className="grid gap-6 p-6 sm:p-8 md:grid-cols-[1.4fr_1fr]">
           <div>
@@ -99,13 +144,21 @@ function SummaryPage() {
             </div>
 
             <div className="space-y-2">
-              <Button className="w-full gap-2" onClick={() => toast.success("Shareable link copied")}>
+              <Button className="w-full gap-2" onClick={handleShare}>
                 <Share2 className="h-4 w-4" /> Share Design
               </Button>
-              <Button variant="outline" className="w-full gap-2" onClick={() => toast.success("Summary PDF prepared")}>
+              <Button variant="outline" className="w-full gap-2" onClick={handleDownload}>
                 <Download className="h-4 w-4" /> Download Summary
               </Button>
-              <Button variant="outline" className="w-full gap-2" onClick={() => toast.success("Sent to your design consultant")}>
+              <Button
+                variant="outline"
+                className="w-full gap-2"
+                onClick={() =>
+                  toast.message(
+                    "Demo preview — consultant email delivery is not connected yet. Download the summary to share manually.",
+                  )
+                }
+              >
                 <Send className="h-4 w-4" /> Send to Design Consultant
               </Button>
             </div>
