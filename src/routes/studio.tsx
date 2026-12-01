@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { saveTenantDesign } from "@/lib/pilot.functions";
 import {
   BATHROOM_CATEGORIES,
   CATALOG_META,
@@ -201,11 +204,32 @@ function StudioPage() {
   // Save dialog
   const [saveOpen, setSaveOpen] = useState(false);
   const [designName, setDesignName] = useState("");
-  const handleSave = () => {
+  const persistCloudDesign = useServerFn(saveTenantDesign);
+  const handleSave = async () => {
     const d = saveDesign(designName.trim());
-    toast.success(`Saved "${d.name}"`);
     setSaveOpen(false);
     setDesignName("");
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user) {
+        await persistCloudDesign({
+          data: {
+            name: d.name,
+            room: d.room,
+            kitchenLayout: d.kitchenLayout,
+            communityId: d.communityId,
+            floorPlanId: d.floorPlanId,
+            selections: d.selections,
+          },
+        });
+        toast.success(`Saved "${d.name}" to your builder workspace`);
+        return;
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not sync to cloud workspace; saved locally.");
+      return;
+    }
+    toast.success(`Saved "${d.name}" locally (sign in to sync to your workspace)`);
   };
 
   const groupIndex = groups.findIndex((g) => g.id === openGroup);

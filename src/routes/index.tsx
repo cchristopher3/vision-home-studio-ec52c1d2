@@ -1,8 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import heroHome from "@/assets/hero-home.jpg";
 import kitchenClassic from "@/assets/kitchen-scene-A.jpg";
 import bathClassic from "@/assets/bath-classic.jpg";
-import { ArrowRight, Compass, Layers, Share2 } from "lucide-react";
+import {
+  PILOT_ANNUAL_DISCOUNT_PCT,
+  PILOT_MONTHLY_PRICE_CENTS,
+  PILOT_TRIAL_DAYS,
+  annualMonthlyEquivalentCents,
+  annualSavingsCents,
+  annualTotalCents,
+  formatUsdFromCents,
+} from "@/lib/pilotPricing";
+import { ArrowRight, Check, Compass, Layers, Share2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,6 +35,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const [annual, setAnnual] = useState(false);
   return (
     <div>
       {/* HERO */}
@@ -47,17 +58,18 @@ function Landing() {
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
-                to="/setup"
+                to="/auth"
+                search={{ mode: "signup", redirect: undefined }}
                 className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
               >
-                Start Designing
+                Start {PILOT_TRIAL_DAYS}-Day Free Trial
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                to="/dashboard"
+                to="/setup"
                 className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-6 py-3 text-sm font-medium text-foreground backdrop-blur transition hover:bg-background"
               >
-                Builder Demo
+                Try Sample Builder Demo
               </Link>
             </div>
           </div>
@@ -119,6 +131,124 @@ function Landing() {
       </section>
 
       {/* FOR BUILDERS */}
+      <section id="pricing" className="mx-auto max-w-6xl px-5 sm:px-8 pb-24">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div>
+            <div className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
+              Transparent Pilot Pricing
+            </div>
+            <h2 className="mt-2 font-display text-4xl sm:text-5xl leading-tight">
+              Start free for {PILOT_TRIAL_DAYS} days. No card required.
+            </h2>
+          </div>
+          <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs">
+            <button
+              type="button"
+              aria-pressed={!annual}
+              onClick={() => setAnnual(false)}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition ${
+                !annual ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              aria-pressed={annual}
+              onClick={() => setAnnual(true)}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition ${
+                annual ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Annual (Save {PILOT_ANNUAL_DISCOUNT_PCT}%)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-foreground bg-card p-7 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                  Self-Service Builder Pilot
+                </div>
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium">
+                  $0 Setup Fee
+                </span>
+              </div>
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="font-display text-5xl">
+                  {formatUsdFromCents(
+                    annual ? annualMonthlyEquivalentCents() : PILOT_MONTHLY_PRICE_CENTS,
+                  )}
+                </span>
+                <span className="text-sm text-muted-foreground">/ month</span>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {annual
+                  ? `${formatUsdFromCents(annualTotalCents())} billed annually — save ${formatUsdFromCents(annualSavingsCents())}/yr.`
+                  : `Billed monthly after your ${PILOT_TRIAL_DAYS}-day no-card trial. Switch to annual anytime for ${PILOT_ANNUAL_DISCOUNT_PCT}% off.`}
+              </p>
+              <ul className="mt-6 space-y-2.5 text-sm">
+                {[
+                  `${PILOT_TRIAL_DAYS}-day free trial with no credit card required`,
+                  "Zero mandatory setup fee & immediate self-service signup",
+                  "Verified email, isolated tenant workspace & guided sample data",
+                  "Self-service cancellation anytime; existing customer contracts preserved",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-7">
+              <Link
+                to="/auth"
+                search={{ mode: "signup", redirect: undefined }}
+                className="inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+              >
+                Start {PILOT_TRIAL_DAYS}-Day Free Trial <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-7 flex flex-col justify-between">
+            <div>
+              <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                Optional Add-On
+              </div>
+              <div className="mt-4 font-display text-4xl">Custom Implementation</div>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                Never required to start. Add white-glove catalog ingestion, custom photography, or
+                ERP/CRM integration whenever your team is ready.
+              </p>
+              <ul className="mt-6 space-y-2.5 text-sm text-muted-foreground">
+                {[
+                  "Custom SKU catalog & pricing import",
+                  "Community-specific photography & scenes",
+                  "Dedicated design-center onboarding & training",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-7">
+              <Link
+                to="/dashboard"
+                className="inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
+              >
+                Explore Sample Builder Demo
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="bg-secondary/60 border-y border-border">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-24 grid gap-12 md:grid-cols-2 md:items-center">
           <div>
